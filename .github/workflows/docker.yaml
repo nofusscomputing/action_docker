@@ -22,8 +22,9 @@ on:
         required: false
         type: string
       DOCKER_BUILD_IMAGE_TAG:
-        default: "${{ github.sha }}"
-        description: Docker image tag for building image
+        default: |
+          ${{ github.sha }}
+        description: Docker image tags. Only supply image tag, not registry and/or name
         required: false
         type: string
       DOCKER_FILE:
@@ -195,6 +196,8 @@ jobs:
     name: Build Image
     outputs:
       build-image-digest: ${{ steps.image-digest.outputs.value-out }}
+      first-tag: ${{ steps.tags.outputs.first_tag }}
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
 
 
@@ -239,6 +242,22 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
 
+      - name: Log into registry ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
+        uses: docker/login-action@343f7c4344506bcbf9b4de18042ae17996df046d # v3.0.0
+        if: >-
+          (
+            github.ref_type == 'tag'
+              ||
+            github.ref_name == 'development'
+          )
+            &&
+          github.event_name != 'pull_request'
+        with:
+          registry: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
+          username: ${{ secrets.DOCKER_PUBLISH_USERNAME }}
+          password: ${{ secrets.DOCKER_PUBLISH_PASSWORD }}
+
+
       # - name: Setup BuildX
       #   run: |
       #     docker buildx create --name project-v3-builder;
@@ -276,6 +295,44 @@ jobs:
         run: echo "created=$(date '+%Y-%m-%dT%H:%M:%S%:z')" >> "$GITHUB_OUTPUT"
 
 
+      - name: Generate image tags
+        id: tags
+        env:
+          REGISTRY: ${{ inputs.DOCKER_BUILD_REGISTRY }}
+          IMAGE: ${{ inputs.DOCKER_BUILD_IMAGE_NAME }}
+          TAGS: ${{ inputs.DOCKER_BUILD_IMAGE_TAG }}
+        run: |
+          {
+            echo "tags<<EOF"
+            first_tag=""
+
+            while IFS= read -r tag; do
+
+              [ -z "$tag" ] && continue;
+
+              image="${REGISTRY}/${IMAGE}:${tag}"
+
+              echo "$image"
+
+              if [ -z "$first_tag" ]; then
+                first_tag="$image"
+              fi
+
+            done <<< "$TAGS"
+
+            echo "EOF"
+            echo "first_tag=${first_tag}"
+          } >> "$GITHUB_OUTPUT"
+
+
+      - name: Verify generated image reference
+        env:
+          IMAGE_REF: ${{ steps.tags.outputs.first_tag }}
+        run: |
+          echo "Generated image reference: '${IMAGE_REF}'"
+          test -n "${IMAGE_REF}"
+
+
       - name: build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc    # v7.4.0
         with:
@@ -298,18 +355,18 @@ jobs:
           push: true
           # sbom: true
           sbom: false
-          tags: ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }}
+          tags: ${{ steps.tags.outputs.tags }}
 
 
       - name: Fetch image
         run: |
-          docker pull ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }} >> /dev/null;
+          docker pull ${{ steps.tags.outputs.first_tag }} >> /dev/null;
 
 
       - name: Fetch Manifest digest
         id: image-digest
         run: |
-          echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
+          echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ steps.tags.outputs.first_tag }} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
 
 
       - name: Attest build provenance
@@ -417,12 +474,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Debug image reference
+        run: |
+          echo "Image: '${{ needs.docker-build.outputs.first-tag }}'"
 
       - name: Run Trivy vulnerability scanner (sarif Report)
         if: inputs.DOCKER_SCAN_IMAGE_VULNERABILITY
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25    # v0.36.0
         with:
-          image-ref: '${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }}'
+          image-ref: '${{ needs.docker-build.outputs.first-tag }}'
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'LOW,MEDIUM,HIGH,CRITICAL'
@@ -541,7 +601,7 @@ jobs:
           scan-type: image
           format: cyclonedx
           output: dependency-results.sbom.json
-          image-ref: '${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }}'
+          image-ref: '${{ needs.docker-build.outputs.first-tag }}'
           scan-ref: .
           ignore-unfixed: false
           vuln-type: os,library
@@ -603,7 +663,7 @@ jobs:
 
       - name: Fetch image
         run: |
-          docker pull ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_BUILD_IMAGE_TAG }} >> /dev/null;
+          docker pull ${{ needs.docker-build.outputs.first-tag }} >> /dev/null;
 
 
       - name: Attest SBOM
