@@ -71,6 +71,16 @@ on:
         description: Create image with tag that is the git commit
         required: false
         type: boolean
+      BASE_IMAGE:
+        default: "-"
+        description: Base image for the build
+        required: false
+        type: string
+      BASE_IMAGE_TAG:
+        default: "-"
+        description: Base image for the build
+        required: false
+        type: string
     secrets:
       DOCKER_PUBLISH_USERNAME:
         description: Publish Docker registry username
@@ -81,7 +91,6 @@ on:
 
 env:
   TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2    # see https://github.com/nofusscomputing/action_python/issues/10
-
 
 permissions:
   artifact-metadata: write
@@ -274,6 +283,8 @@ jobs:
             CI_PROJECT_URL=https://github.com/${{ github.repository }}
             CI_COMMIT_SHA=${{ github.sha }}
             CI_COMMIT_TAG=${{ github.ref_name }}
+            BASE_IMAGE=${{ inputs.BASE_IMAGE }}
+            BASE_IMAGE_TAG=${{ inputs.BASE_IMAGE_TAG }}
           context: .
           file: ${{ inputs.DOCKER_FILE }}
           labels: |
