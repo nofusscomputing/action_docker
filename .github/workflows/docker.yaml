@@ -807,170 +807,170 @@ jobs:
 
 
 
-  docker-publish:
-    if: >-
-      (
-        github.ref_type == 'tag'
-          ||
-        github.ref_name == 'development'
-      )
-        &&
-      github.event_name != 'pull_request'
-    needs: 
-      - docker-build
-      - docker-scan-vulnerability
-      - docker-reports
-    runs-on: ubuntu-latest
-    name: Publish
-    steps:
+  # docker-publish:
+  #   if: >-
+  #     (
+  #       github.ref_type == 'tag'
+  #         ||
+  #       github.ref_name == 'development'
+  #     )
+  #       &&
+  #     github.event_name != 'pull_request'
+  #   needs: 
+  #     - docker-build
+  #     - docker-scan-vulnerability
+  #     - docker-reports
+  #   runs-on: ubuntu-latest
+  #   name: Publish
+  #   steps:
 
 
-      - name: Log into registry ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
-        uses: docker/login-action@343f7c4344506bcbf9b4de18042ae17996df046d # v3.0.0
-        with:
-          registry: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
-          username: ${{ secrets.DOCKER_PUBLISH_USERNAME }}
-          password: ${{ secrets.DOCKER_PUBLISH_PASSWORD }}
+  #     - name: Log into registry ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
+  #       uses: docker/login-action@343f7c4344506bcbf9b4de18042ae17996df046d # v3.0.0
+  #       with:
+  #         registry: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
+  #         username: ${{ secrets.DOCKER_PUBLISH_USERNAME }}
+  #         password: ${{ secrets.DOCKER_PUBLISH_PASSWORD }}
 
 
-      - name: Tag Image with GIT Tag '${{ github.ref_name }}'
-        if: github.ref_type == 'tag'
-        run: |
-          docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
-            --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ github.ref_name }} \
+  #     - name: Tag Image with GIT Tag '${{ github.ref_name }}'
+  #       if: github.ref_type == 'tag'
+  #       run: |
+  #         docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
+  #           --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ github.ref_name }} \
 
 
-      - name: Tag Image with GIT 'latest'
-        if: inputs.DOCKER_TAG_IMAGE_TAG_LATEST
-        id: tag-image
-        shell: bash
-        run: |
-          TAG_NAME=dev;
+  #     - name: Tag Image with GIT 'latest'
+  #       if: inputs.DOCKER_TAG_IMAGE_TAG_LATEST
+  #       id: tag-image
+  #       shell: bash
+  #       run: |
+  #         TAG_NAME=dev;
 
-          if [ "${{ github.ref_name }}" == 'master' ]; then
+  #         if [ "${{ github.ref_name }}" == 'master' ]; then
 
-            TAG_NAME=latest;
+  #           TAG_NAME=latest;
 
-          fi
+  #         fi
 
-          echo "[Debug] TAG_NAME=${TAG_NAME}";
+  #         echo "[Debug] TAG_NAME=${TAG_NAME}";
 
-          echo "mutable_tag_name=${TAG_NAME}" > $GITHUB_OUTPUT
+  #         echo "mutable_tag_name=${TAG_NAME}" > $GITHUB_OUTPUT
 
-          docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
-            --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${TAG_NAME};
-
-
-      - name: Tag Image with GIT commit '${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}'
-        if: inputs.DOCKER_TAG_IMAGE_TAG_SHA
-        run: |
-          docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
-            --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
+  #         docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
+  #           --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${TAG_NAME};
 
 
-      - name: Fetch image ${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}
-        if: github.ref_type == 'tag'
-        run: |
-          docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} >> /dev/null;
+  #     - name: Tag Image with GIT commit '${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}'
+  #       if: inputs.DOCKER_TAG_IMAGE_TAG_SHA
+  #       run: |
+  #         docker buildx imagetools create ${{ inputs.DOCKER_BUILD_REGISTRY }}/${{ inputs.DOCKER_BUILD_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
+  #           --tag ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} \
 
 
-      - name: Fetch image ${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}
-        if: github.ref_type != 'tag'
-        run: |
-          docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ steps.tag-image.outputs.mutable_tag_name }} >> /dev/null;
+  #     - name: Fetch image ${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}
+  #       if: github.ref_type == 'tag'
+  #       run: |
+  #         docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }} >> /dev/null;
 
 
-      - name: Fetch Manifest digest ${{ github.ref_name }}
-        id: image-digest
-        run: |
-          if [ "${{ github.ref_type}}" == 'tag'  ]; then
+  #     - name: Fetch image ${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}
+  #       if: github.ref_type != 'tag'
+  #       run: |
+  #         docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ steps.tag-image.outputs.mutable_tag_name }} >> /dev/null;
 
-            MANIFEST_TAG=${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }};
+
+  #     - name: Fetch Manifest digest ${{ github.ref_name }}
+  #       id: image-digest
+  #       run: |
+  #         if [ "${{ github.ref_type}}" == 'tag'  ]; then
+
+  #           MANIFEST_TAG=${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }};
           
-          else
+  #         else
 
-            MANIFEST_TAG=${{ steps.tag-image.outputs.mutable_tag_name }};
+  #           MANIFEST_TAG=${{ steps.tag-image.outputs.mutable_tag_name }};
 
-          fi;
+  #         fi;
 
-          echo "[Debug] MANIFEST_TAG=${MANIFEST_TAG}";
+  #         echo "[Debug] MANIFEST_TAG=${MANIFEST_TAG}";
 
-          echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${MANIFEST_TAG} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
-
-
-      # - name: Attest ${{ github.ref_name }}
-      #   uses: actions/attest-build-provenance@v1.4.3
-      #   id: image-attest
-      #   with:
-      #     subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
-      #     subject-digest: ${{ steps.image-digest.outputs.value-out }}
-      #     push-to-registry: true
+  #         echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${MANIFEST_TAG} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
 
 
-      - name: Attest build provenance
-        id: image-attest
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6    # v4.2.2
-        with:
-          subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
-          subject-digest: ${{ steps.image-digest.outputs.value-out }}
-          push-to-registry: true
+  #     # - name: Attest ${{ github.ref_name }}
+  #     #   uses: actions/attest-build-provenance@v1.4.3
+  #     #   id: image-attest
+  #     #   with:
+  #     #     subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
+  #     #     subject-digest: ${{ steps.image-digest.outputs.value-out }}
+  #     #     push-to-registry: true
 
 
-      - name: Upload Image Attestation Artifact ${{ github.ref_name }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a    # v7.0.1
-        with:
-          name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-published
-          path: ${{ steps.image-attest.outputs.bundle-path }}
+  #     - name: Attest build provenance
+  #       id: image-attest
+  #       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6    # v4.2.2
+  #       with:
+  #         subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
+  #         subject-digest: ${{ steps.image-digest.outputs.value-out }}
+  #         push-to-registry: true
 
 
-      - name: Download SBOM as a Github artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
-        with:
-          name: trivy-sbom-report
+  #     - name: Upload Image Attestation Artifact ${{ github.ref_name }}
+  #       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a    # v7.0.1
+  #       with:
+  #         name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-published
+  #         path: ${{ steps.image-attest.outputs.bundle-path }}
+
+
+  #     - name: Download SBOM as a Github artifact
+  #       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
+  #       with:
+  #         name: trivy-sbom-report
 
 
 
-      - name: Attest SBOM
-        id: sbom-attest
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6    # v4.2.2
-        with:
-          subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
-          subject-digest: ${{ needs.docker-build.outputs.build-image-digest }}
-          sbom-path: 'dependency-results.sbom.json'
-          push-to-registry: true
+  #     - name: Attest SBOM
+  #       id: sbom-attest
+  #       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6    # v4.2.2
+  #       with:
+  #         subject-name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}
+  #         subject-digest: ${{ needs.docker-build.outputs.build-image-digest }}
+  #         sbom-path: 'dependency-results.sbom.json'
+  #         push-to-registry: true
 
-      # - name: Generate SBOM Attestation (publish)
-      #   id: sbom-attest
-      #   uses: actions/attest-sbom@v1.4.1
-      #   with:
-      #     subject-name: '${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}'
-      #     subject-digest: ${{ needs.docker-build.outputs.build-image-digest }}
-      #     sbom-path: 'dependency-results.sbom.json'
-      #     push-to-registry: true
-
-
-      - name: Upload SBOM Attestation Artifact (publish)
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a    # v7.0.1
-        with:
-          name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-sbom-published
-          path: ${{ steps.sbom-attest.outputs.bundle-path }}
+  #     # - name: Generate SBOM Attestation (publish)
+  #     #   id: sbom-attest
+  #     #   uses: actions/attest-sbom@v1.4.1
+  #     #   with:
+  #     #     subject-name: '${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}'
+  #     #     subject-digest: ${{ needs.docker-build.outputs.build-image-digest }}
+  #     #     sbom-path: 'dependency-results.sbom.json'
+  #     #     push-to-registry: true
 
 
-      - name: Append GH Release Body
-        if: ${{ github.ref_type == 'tag' }}
-        id: release
-        uses: softprops/action-gh-release@v2
-        with:
-          append_body: true
-          draft: true
-          body: |
-            ### Images part of this release
+  #     - name: Upload SBOM Attestation Artifact (publish)
+  #       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a    # v7.0.1
+  #       with:
+  #         name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-sbom-published
+  #         path: ${{ steps.sbom-attest.outputs.bundle-path }}
 
-            The following images were built and published:
 
-            - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ steps.tag-image.outputs.mutable_tag_name }}`
-            - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}`
-            - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ github.ref_name }}`
+  #     - name: Append GH Release Body
+  #       if: ${{ github.ref_type == 'tag' }}
+  #       id: release
+  #       uses: softprops/action-gh-release@v2
+  #       with:
+  #         append_body: true
+  #         draft: true
+  #         body: |
+  #           ### Images part of this release
+
+  #           The following images were built and published:
+
+  #           - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ steps.tag-image.outputs.mutable_tag_name }}`
+  #           - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ inputs.DOCKER_TAG_IMAGE_TAG_SOURCE }}`
+  #           - `docker pull ${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${{ github.ref_name }}`
 
 
 
@@ -979,8 +979,8 @@ jobs:
     needs: 
       - docker-build
       - docker-sbom
-      - docker-tagged
-      - docker-publish
+      # - docker-tagged
+      # - docker-publish
     runs-on: ubuntu-latest
     name: Release Files
     steps:
@@ -1016,6 +1016,41 @@ jobs:
       - if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
         run: |
           ls -la;
+
+
+      - name: Generate Docker pull instructions
+        id: docker-images-md-pull-list
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAGS: ${{ needs.docker-build.outputs.tags }}
+        run: |
+          {
+            echo "## Docker Pull Commands"
+            echo
+
+            while IFS= read -r tag; do
+              [ -z "$tag" ] && continue
+              echo "- \`docker pull ${tag}\`"
+            done <<< "$TAGS"
+
+          } >> "$GITHUB_STEP_SUMMARY"
+
+
+
+      - name: Append GH Release Body
+        if: ${{ github.ref_type == 'tag' }}
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          append_body: true
+          draft: true
+          body: |
+            ### Images part of this release
+
+            The following images were built and published:
+
+            ${{ steps.docker-images-md-pull-list.outputs.tags }}
+
 
 
       - name: Create Draft GH Release
