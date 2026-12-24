@@ -197,8 +197,8 @@ jobs:
     name: Build Image
     outputs:
       build-image-digest: ${{ steps.image-digest.outputs.value-out }}
-      build-image-first-tag: ${{ steps.tags.outputs.build_image_first_tag }}
-      build-image-tags: ${{ steps.tags.outputs.build_image_tags }}
+      first-tag: ${{ steps.tags.outputs.first_tag }}
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
 
 
@@ -255,7 +255,7 @@ jobs:
           github.event_name != 'pull_request'
         with:
           registry: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
-          username: ${{ secrets.DOCKER_PUBLISH_USERNAME }}
+          username: ${{ inputs.DOCKER_PUBLISH_USERNAME }}
           password: ${{ secrets.DOCKER_PUBLISH_PASSWORD }}
 
 
@@ -304,8 +304,8 @@ jobs:
           TAGS: ${{ inputs.DOCKER_BUILD_IMAGE_TAG }}
         run: |
           {
-            echo "build_image_tags<<EOF"
-            build_image_first_tag=""
+            echo "tags<<EOF"
+            first_tag=""
 
             while IFS= read -r tag; do
 
@@ -315,14 +315,14 @@ jobs:
 
               echo "$image"
 
-              if [ -z "$build_image_first_tag" ]; then
-                build_image_first_tag="$image"
+              if [ -z "$first_tag" ]; then
+                first_tag="$image"
               fi
 
             done <<< "$TAGS"
 
             echo "EOF"
-            echo "build_image_first_tag=${build_image_first_tag}"
+            echo "first_tag=${first_tag}"
           } >> "$GITHUB_OUTPUT"
 
           cat "$GITHUB_OUTPUT";
@@ -330,7 +330,7 @@ jobs:
 
       - name: Verify generated image reference
         env:
-          IMAGE_REF: ${{ steps.tags.outputs.build_image_first_tag }}
+          IMAGE_REF: ${{ steps.tags.outputs.first_tag }}
         run: |
           echo "Generated image reference: '${IMAGE_REF}'"
           test -n "${IMAGE_REF}"
@@ -358,18 +358,18 @@ jobs:
           push: true
           # sbom: true
           sbom: false
-          tags: ${{ steps.tags.outputs.build_image_tags }}
+          tags: ${{ steps.tags.outputs.tags }}
 
 
       - name: Fetch image
         run: |
-          docker pull ${{ steps.tags.outputs.build_image_first_tag }} >> /dev/null;
+          docker pull ${{ steps.tags.outputs.first_tag }} >> /dev/null;
 
 
       - name: Fetch Manifest digest
         id: image-digest
         run: |
-          echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ steps.tags.outputs.build_image_first_tag }} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
+          echo "value-out=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ steps.tags.outputs.first_tag }} | cut -d '@' -f 2)" >> $GITHUB_OUTPUT
 
 
       - name: Attest build provenance
@@ -479,16 +479,14 @@ jobs:
 
       - name: Debug image reference
         run: |
-          echo "Image: '${{ needs.docker-build.outputs.build-image-first-tag }}'";
+          echo "Image: '${{ needs.docker-build.outputs.first-tag }}'";
 
-          echo "Image: '${{ needs.docker-build.outputs.build-image-tags }}'";
-
-          echo "Image: '${{ needs.docker-build.outputs.build-image-digest }}'";
+          echo "Image: '${{ needs.docker-build.outputs.tags }}'";
 
 
       - name: Verify generated image reference
         env:
-          IMAGE_REF: ${{ needs.docker-build.outputs.build-image-first-tag }}
+          IMAGE_REF: ${{ needs.docker-build.outputs.first-tag }}
         run: |
           echo "Generated image reference: '${IMAGE_REF}'"
           test -n "${IMAGE_REF}"
@@ -498,7 +496,7 @@ jobs:
         if: inputs.DOCKER_SCAN_IMAGE_VULNERABILITY
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25    # v0.36.0
         with:
-          image-ref: '${{ needs.docker-build.outputs.build-image-first-tag }}'
+          image-ref: '${{ needs.docker-build.outputs.first-tag }}'
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'LOW,MEDIUM,HIGH,CRITICAL'
@@ -617,7 +615,7 @@ jobs:
           scan-type: image
           format: cyclonedx
           output: dependency-results.sbom.json
-          image-ref: '${{ needs.docker-build.outputs.build-image-first-tag }}'
+          image-ref: '${{ needs.docker-build.outputs.first-tag }}'
           scan-ref: .
           ignore-unfixed: false
           vuln-type: os,library
@@ -679,7 +677,7 @@ jobs:
 
       - name: Fetch image
         run: |
-          docker pull ${{ needs.docker-build.outputs.build-image-first-tag }} >> /dev/null;
+          docker pull ${{ needs.docker-build.outputs.first-tag }} >> /dev/null;
 
 
       - name: Attest SBOM
@@ -1038,7 +1036,7 @@ jobs:
         id: docker-images-md-pull-list
         if: ${{ github.ref_type == 'tag' }}
         env:
-          TAGS: ${{ needs.docker-build.outputs.build-image-tags }}
+          TAGS: ${{ needs.docker-build.outputs.tags }}
         run: |
           {
             echo "## Docker Pull Commands"
