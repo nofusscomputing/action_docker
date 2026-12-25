@@ -1004,25 +1004,25 @@ jobs:
     steps:
 
 
-      - name: Fetch Image Attestation Artifact - ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
-        if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
-        with:
-          name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-published
-          path: attestation-image/
+      # - name: Fetch Image Attestation Artifact - ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
+      #   if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
+      #   uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
+      #   with:
+      #     name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-published
+      #     path: attestation-image/
 
 
-      - 
-        if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
-        run: |
-          mv attestation-image/attestation.json ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image.json
+      # - 
+      #   if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
+      #   run: |
+      #     mv attestation-image/attestation.json ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image.json
 
 
       - name: Fetch SBOM Attestation Artifact - ${{ inputs.DOCKER_PUBLISH_REGISTRY }}
         if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
         with:
-          name: ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image-sbom-published
+          name: ${{ inputs.DOCKER_BUILD_REGISTRY }}-attestation-image-sbom-published
           path: attestation-sbom/
 
 
@@ -1079,7 +1079,6 @@ jobs:
           tag_name: ${{ github.ref_name }}
           draft: true
           files: |
-            ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-image.json
             ${{ inputs.DOCKER_PUBLISH_REGISTRY }}-attestation-sbom.json
 
 
