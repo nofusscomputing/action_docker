@@ -1051,7 +1051,9 @@ jobs:
               echo "- \`docker pull ${tag}\`"
             done <<< "$TAGS"
 
-          } >> "$GITHUB_STEP_SUMMARY"
+          } >> "$GITHUB_OUTPUT";
+
+          cat $GITHUB_OUTPUT;
 
 
 
@@ -1132,6 +1134,7 @@ jobs:
 
       - name: Publish Release
         uses: grzegorzkrukowski/action-publish-github-release@v1
+        continue-on-error: true
         with:
           tag_name: ${{ github.ref_name }}
           token: ${{  secrets.GITHUB_TOKEN }}
