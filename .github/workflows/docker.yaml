@@ -1022,7 +1022,7 @@ jobs:
         if: inputs.DOCKER_PUBLISH_REGISTRY != inputs.DOCKER_BUILD_REGISTRY
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c    # V8.0.1
         with:
-          name: ${{ inputs.DOCKER_BUILD_REGISTRY }}-attestation-image-sbom-published
+          name: ${{ inputs.DOCKER_BUILD_REGISTRY }}-attestation-image-sbom
           path: attestation-sbom/
 
 
