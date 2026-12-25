@@ -1043,6 +1043,8 @@ jobs:
           TAGS: ${{ needs.docker-build.outputs.tags }}
         run: |
           {
+            echo "commands<<EOF"
+
             echo "## Docker Pull Commands"
             echo
 
@@ -1051,6 +1053,7 @@ jobs:
               echo "- \`docker pull ${tag}\`"
             done <<< "$TAGS"
 
+            echo "EOF"
           } >> "$GITHUB_OUTPUT";
 
           cat $GITHUB_OUTPUT;
@@ -1069,7 +1072,7 @@ jobs:
 
             The following images were built and published:
 
-            ${{ steps.docker-images-md-pull-list.outputs.tags }}
+            ${{ steps.docker-images-md-pull-list.outputs.commands }}
 
 
 
