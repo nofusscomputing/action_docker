@@ -315,7 +315,11 @@ jobs:
 
               echo "$image"
 
-              image="${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${tag}"
+              if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+
+                image="${{ inputs.DOCKER_PUBLISH_REGISTRY }}/${{ inputs.DOCKER_PUBLISH_IMAGE_NAME }}:${tag}"
+
+              fi;
 
               echo "$image"
 
